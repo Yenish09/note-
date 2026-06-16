@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Blink — The fastest way to capture your thoughts">
+<title>Blink — Notes</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════════ */
+:root {
+  --bg-base:        #0f0f11;
+  --bg-surface:     #15151a;
+  --bg-elevated:    #1c1c24;
+  --bg-hover:       #22222c;
+  --bg-active:      #2a2a3a;
+  --bg-input:       #19191f;
+  --accent:         #7c6af7;
+  --accent-hover:   #8a7af9;
+  --accent-dim:     #3d3578;
+  --accent-glow:    rgba(124,106,247,0.15);
+  --accent-text:    #b3aaff;
+  --text-primary:   #eaeaf2;
+  --text-secondary: #8888a2;
+  --text-muted:     #52525e;
+  --border:         rgba(255,255,255,0.07);
+  --border-med:     rgba(255,255,255,0.13);
+  --danger:         #e05555;
+  --danger-bg:      rgba(224,85,85,0.12);
+  --success:        #4caf7d;
+  --warning:        #e09955;
+  --pin-color:      #f7c948;
+  --daily-color:    #4caf7d;
+  --voice-color:    #e05588;
+  --voice-glow:     rgba(224,85,136,0.2);
+  --pdf-color:      #e09955;
+  --font-ui:        -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-editor:    "Georgia", "Times New Roman", serif;
+  --font-mono:      "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px; --r-full: 999px;
+  --t: 0.15s ease;
+  --shadow: 0 8px 32px rgba(0,0,0,0.55);
+}
+
+/* ══════════════════════════════════════════════════
+   RESET
+══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font-ui);background:var(--bg-base);color:var(--text-primary);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+button{font-family:inherit;cursor:pointer;border:none;background:none;-webkit-tap-highlight-color:transparent}
+input,textarea{font-family:inherit;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent-text)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-med);border-radius:2px}
+
+/* ══════════════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════════════ */
+#app{display:flex;height:100vh;overflow:hidden}
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════ */
+#sidebar{
+  width:252px;min-width:252px;
+  background:var(--bg-surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:width var(--t),min-width var(--t),transform var(--t);
+}
+.sidebar-header{padding:16px 14px 12px;border-bottom:1px solid var(--border)}
+.app-logo{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.logo-mark{
+  width:26px;height:26px;background:var(--accent);
+  border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:#fff;letter-spacing:-1px;flex-shrink:0;
+}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:-0.4px}
+.logo-name em{color:var(--accent);font-style:normal}
+.search-wrap{position:relative}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none}
+#searchInput{
+  width:100%;background:var(--bg-input);border:1px solid var(--border);
+  border-radius:var(--r-md);color:var(--text-primary);font-size:13px;
+  padding:7px 9px 7px 29px;outline:none;
+  transition:border-color var(--t),background var(--t);
+}
+#searchInput:focus{border-color:var(--accent-dim);background:var(--bg-elevated)}
+#searchInput::placeholder{color:var(--text-muted)}
+
+.sidebar-nav{padding:8px 7px;border-bottom:1px solid var(--border)}
+.nav-item{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;
+  border-radius:var(--r-md);font-size:13px;color:var(--text-secondary);
+  cursor:pointer;transition:background var(--t),color var(--t);user-select:none;
+}
+.nav-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent-text)}
+.nav-icon{font-size:14px;width:16px;text-align:center;flex-shrink:0}
+.nav-badge{
+  margin-left:auto;background:var(--bg-active);color:var(--text-muted);
+  font-size:10px;padding:1px 5px;border-radius:var(--r-full);
+}
+.sidebar-section{padding:8px 7px;flex:1;overflow-y:auto;min-height:0}
+.section-label{
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--text-muted);padding:3px 9px 7px;
+}
+.tag-item{
+  display:flex;align-items:center;gap:7px;padding:5px 9px;
+  border-radius:var(--r-md);font-size:13px;color:var(--text-secondary);
+  cursor:pointer;transition:background var(--t),color var(--t);
+}
+.tag-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.tag-item.active{background:var(--accent-glow);color:var(--accent-text)}
+.tag-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.tag-count{margin-left:auto;font-size:10px;color:var(--text-muted)}
+.sidebar-bottom{padding:10px 7px;border-top:1px solid var(--border)}
+.stats-row{display:flex;gap:4px}
+.stat-chip{flex:1;background:var(--bg-elevated);border-radius:var(--r-sm);padding:5px 6px;text-align:center}
+.stat-chip .val{font-size:14px;font-weight:700;color:var(--accent-text);display:block}
+.stat-chip .lbl{font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+
+/* Export all button in sidebar */
+.export-all-btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;margin-top:8px;padding:7px;border-radius:var(--r-md);
+  font-size:12px;color:var(--pdf-color);background:rgba(224,153,85,.08);
+  border:1px solid rgba(224,153,85,.2);transition:background var(--t);
+}
+.export-all-btn:hover{background:rgba(224,153,85,.15)}
+
+/* ══════════════════════════════════════════════════
+   NOTE LIST
+══════════════════════════════════════════════════ */
+#noteList{
+  width:290px;min-width:290px;
+  background:var(--bg-base);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.list-header{
+  padding:13px 14px 11px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:7px;
+}
+#menuToggle{display:none;padding:6px;border-radius:var(--r-sm);color:var(--text-secondary);font-size:17px}
+#menuToggle:hover{background:var(--bg-hover)}
+.list-title{font-size:13px;font-weight:600;color:var(--text-secondary);flex:1}
+.list-sort{
+  font-size:11px;color:var(--text-muted);cursor:pointer;
+  padding:3px 7px;border-radius:var(--r-sm);transition:background var(--t);
+}
+.list-sort:hover{background:var(--bg-hover);color:var(--text-secondary)}
+.notes-container{flex:1;overflow-y:auto;padding:6px}
+
+.note-card{
+  padding:11px 13px;border-radius:var(--r-lg);cursor:pointer;
+  margin-bottom:3px;transition:background var(--t);
+  border:1px solid transparent;position:relative;
+  animation:cardIn .18s ease both;
+}
+.note-card:hover{background:var(--bg-surface)}
+.note-card.selected{background:var(--bg-elevated);border-color:var(--accent-dim)}
+.note-card.pinned{border-left:2px solid var(--pin-color)}
+.note-card.daily-note{border-left:2px solid var(--daily-color)}
+.note-card.select-mode{padding-left:36px}
+.note-card .select-check{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:50%;border:2px solid var(--border-med);
+  display:none;align-items:center;justify-content:center;font-size:10px;
+  background:var(--bg-input);transition:all var(--t);flex-shrink:0;
+}
+.note-card.select-mode .select-check{display:flex}
+.note-card.checked .select-check{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.note-card-header{display:flex;align-items:flex-start;gap:5px;margin-bottom:3px}
+.note-card-title{
+  font-size:13px;font-weight:600;color:var(--text-primary);
+  flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.note-meta-icons{display:flex;gap:3px;flex-shrink:0}
+.note-meta-icons span{font-size:11px}
+.note-card-preview{
+  font-size:12px;color:var(--text-muted);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  margin-bottom:7px;
+}
+.note-card-footer{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.note-time{font-size:10px;color:var(--text-muted)}
+.tag-pill{
+  font-size:10px;padding:1px 6px;border-radius:var(--r-full);
+  background:var(--bg-active);color:var(--text-secondary);font-weight:500;
+}
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:8px;color:var(--text-muted);padding:20px;text-align:center;
+}
+.empty-icon{font-size:28px;opacity:.35}
+.empty-state p{font-size:13px;line-height:1.5}
+
+/* Select mode header */
+.select-header{
+  display:none;align-items:center;gap:8px;
+  padding:11px 14px;border-bottom:1px solid var(--border);background:var(--bg-elevated);
+}
+.select-header.visible{display:flex}
+.select-count{font-size:13px;font-weight:600;flex:1}
+.select-action-btn{
+  font-size:12px;padding:5px 10px;border-radius:var(--r-md);
+  background:rgba(224,153,85,.1);color:var(--pdf-color);border:1px solid rgba(224,153,85,.2);
+  transition:background var(--t);
+}
+.select-action-btn:hover{background:rgba(224,153,85,.2)}
+.select-cancel-btn{
+  font-size:12px;padding:5px 10px;border-radius:var(--r-md);
+  background:var(--bg-hover);color:var(--text-secondary);
+  transition:background var(--t);
+}
+.select-cancel-btn:hover{background:var(--bg-active)}
+
+/* ══════════════════════════════════════════════════
+   EDITOR PANE
+══════════════════════════════════════════════════ */
+#editorPane{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-base);min-width:0}
+
+.editor-toolbar{
+  padding:10px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;
+}
+.tb-btn{
+  padding:5px 9px;border-radius:var(--r-sm);font-size:12px;
+  color:var(--text-secondary);transition:background var(--t),color var(--t);
+  display:flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;
+}
+.tb-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.tb-btn.active{background:var(--accent-glow);color:var(--accent-text)}
+.tb-btn.danger:hover{background:var(--danger-bg);color:var(--danger)}
+.tb-btn.pdf-btn{color:var(--pdf-color)}
+.tb-btn.pdf-btn:hover{background:rgba(224,153,85,.1)}
+.tb-divider{width:1px;height:18px;background:var(--border);margin:0 2px;flex-shrink:0}
+.tb-spacer{flex:1}
+#autosaveStatus{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;flex-shrink:0}
+.save-dot{width:5px;height:5px;border-radius:50%;background:var(--success)}
+.save-dot.saving{background:var(--warning);animation:pulse 1s infinite}
+
+/* Markdown format toolbar */
+.md-toolbar{
+  display:flex;gap:1px;padding:5px 18px;
+  border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;
+}
+.md-btn{
+  padding:3px 7px;border-radius:var(--r-sm);font-size:11px;
+  color:var(--text-muted);transition:background var(--t),color var(--t);
+  font-family:var(--font-mono);
+}
+.md-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+
+/* Title + tags */
+#titleInput{
+  width:100%;background:none;border:none;outline:none;
+  font-size:24px;font-weight:700;color:var(--text-primary);
+  padding:18px 26px 8px;letter-spacing:-.4px;line-height:1.2;flex-shrink:0;
+}
+#titleInput::placeholder{color:var(--text-muted)}
+.tags-row{
+  display:flex;align-items:center;gap:7px;padding:0 26px 12px;
+  flex-wrap:wrap;flex-shrink:0;
+}
+.tag-pill-edit{
+  font-size:11px;padding:2px 9px;border-radius:var(--r-full);
+  background:var(--bg-active);color:var(--accent-text);
+  display:flex;align-items:center;gap:4px;border:1px solid var(--accent-dim);
+}
+.tag-remove{cursor:pointer;color:var(--text-muted);font-size:12px;transition:color var(--t)}
+.tag-remove:hover{color:var(--danger)}
+#tagInput{background:none;border:none;outline:none;font-size:12px;color:var(--text-secondary);min-width:70px}
+#tagInput::placeholder{color:var(--text-muted)}
+
+/* Content area */
+#contentArea{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#contentInput{
+  flex:1;background:none;border:none;outline:none;resize:none;
+  font-size:15px;line-height:1.8;color:var(--text-primary);
+  padding:0 26px 26px;font-family:var(--font-ui);
+}
+#contentInput::placeholder{color:var(--text-muted)}
+#previewArea{display:none;flex:1;overflow-y:auto;padding:0 26px 26px}
+#previewArea.visible{display:block}
+.word-count{font-size:10px;color:var(--text-muted);padding:0 26px 10px;flex-shrink:0}
+
+/* No-note state */
+#noNoteState{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  color:var(--text-muted);padding:24px;
+}
+.no-note-icon{font-size:42px;opacity:.18}
+.no-note-hint{font-size:14px}
+.no-note-shortcuts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+.kbd{
+  font-size:11px;background:var(--bg-elevated);border:1px solid var(--border-med);
+  padding:3px 9px;border-radius:var(--r-sm);color:var(--text-muted);
+  font-family:var(--font-mono);
+}
+
+/* Markdown preview styles */
+.md-preview{font-size:15px;line-height:1.75;color:var(--text-primary)}
+.md-preview h1{font-size:22px;font-weight:700;margin:0 0 14px;letter-spacing:-.3px;line-height:1.2}
+.md-preview h2{font-size:18px;font-weight:600;margin:22px 0 10px;border-bottom:1px solid var(--border);padding-bottom:6px}
+.md-preview h3{font-size:16px;font-weight:600;margin:18px 0 8px}
+.md-preview h4{font-size:14px;font-weight:600;margin:14px 0 6px;color:var(--text-secondary)}
+.md-preview p{margin:0 0 14px}
+.md-preview ul,.md-preview ol{padding-left:22px;margin:0 0 14px}
+.md-preview li{margin:5px 0}
+.md-preview li p{margin:0}
+.md-preview code{background:var(--bg-elevated);padding:2px 6px;border-radius:4px;font-family:var(--font-mono);font-size:13px;color:var(--accent-text)}
+.md-preview pre{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);padding:14px;overflow-x:auto;margin:0 0 14px}
+.md-preview pre code{background:none;padding:0;font-size:13px}
+.md-preview blockquote{border-left:3px solid var(--accent);margin:0 0 14px;padding:6px 16px;color:var(--text-secondary);background:var(--accent-glow);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.md-preview strong{font-weight:700}
+.md-preview em{color:var(--text-secondary)}
+.md-preview a{color:var(--accent-text);text-decoration:none}
+.md-preview a:hover{text-decoration:underline}
+.md-preview hr{border:none;border-top:1px solid var(--border);margin:22px 0}
+.md-preview table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px}
+.md-preview th{background:var(--bg-elevated);padding:8px 12px;text-align:left;font-weight:600;border:1px solid var(--border)}
+.md-preview td{padding:8px 12px;border:1px solid var(--border)}
+.md-preview input[type="checkbox"]{margin-right:6px;accent-color:var(--accent)}
+
+/* ══════════════════════════════════════════════════
+   VOICE BUTTON — FLOATING & EDITOR
+══════════════════════════════════════════════════ */
+#fabWrap{position:fixed;bottom:26px;right:26px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:100}
+
+#fab{
+  width:52px;height:52px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:22px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(124,106,247,.45);
+  transition:transform var(--t),box-shadow var(--t),background var(--t);
+}
+#fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,106,247,.6);background:var(--accent-hover)}
+#fab:active{transform:scale(.95)}
+
+#voiceFab{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--bg-elevated);color:var(--voice-color);font-size:19px;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(224,85,136,.3);
+  box-shadow:0 2px 12px rgba(0,0,0,.4);
+  transition:transform var(--t),box-shadow var(--t),background var(--t);
+}
+#voiceFab:hover{background:var(--voice-glow);transform:scale(1.08)}
+#voiceFab:active{transform:scale(.95)}
+#voiceFab.recording{
+  background:var(--voice-color);color:#fff;
+  box-shadow:0 0 0 6px var(--voice-glow),0 4px 20px rgba(224,85,136,.4);
+  animation:voicePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 var(--voice-glow),0 4px 20px rgba(224,85,136,.4)}50%{box-shadow:0 0 0 10px rgba(224,85,136,0),0 4px 20px rgba(224,85,136,.4)}}
+
+/* Voice in toolbar */
+.voice-tb-btn{color:var(--voice-color)!important}
+.voice-tb-btn:hover{background:var(--voice-glow)!important}
+.voice-tb-btn.recording{background:var(--voice-color)!important;color:#fff!important;animation:pulse 1s infinite}
+
+/* ══════════════════════════════════════════════════
+   VOICE MODAL
+══════════════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg-elevated);border:1px solid var(--border-med);
+  border-radius:var(--r-xl);padding:24px;width:420px;
+  max-width:calc(100vw - 40px);box-shadow:var(--shadow);
+  transform:translateY(10px) scale(.97);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:none}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.modal p.modal-sub{font-size:12px;color:var(--text-muted);margin-bottom:18px}
+
+/* Voice modal content */
+#voiceMicBtn{
+  width:72px;height:72px;border-radius:50%;
+  background:var(--bg-active);color:var(--voice-color);font-size:30px;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 16px;border:2px solid rgba(224,85,136,.3);
+  transition:all var(--t);cursor:pointer;
+}
+#voiceMicBtn:hover{background:var(--voice-glow);transform:scale(1.05)}
+#voiceMicBtn.recording{background:var(--voice-color);color:#fff;border-color:var(--voice-color);animation:voicePulse 1.2s infinite}
+#voiceStatus{font-size:13px;color:var(--text-secondary);text-align:center;margin-bottom:12px;min-height:18px}
+#voiceLiveText{
+  min-height:80px;max-height:160px;overflow-y:auto;
+  background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:10px 12px;font-size:13px;color:var(--text-primary);line-height:1.6;
+  margin-bottom:16px;white-space:pre-wrap;
+}
+.voice-interim{color:var(--text-muted);font-style:italic}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+
+/* ══════════════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════════════ */
+.btn{padding:8px 16px;border-radius:var(--r-md);font-size:13px;font-weight:500;cursor:pointer;transition:background var(--t)}
+.btn-ghost{background:var(--bg-hover);color:var(--text-secondary);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg-active)}
+.btn-primary{background:var(--accent);color:#fff;border:none}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid rgba(224,85,85,.25)}
+.btn-danger:hover{background:rgba(224,85,85,.22)}
+.btn-pdf{background:rgba(224,153,85,.1);color:var(--pdf-color);border:1px solid rgba(224,153,85,.25)}
+.btn-pdf:hover{background:rgba(224,153,85,.2)}
+
+/* ══════════════════════════════════════════════════
+   CONTEXT MENU
+══════════════════════════════════════════════════ */
+.ctx-menu{
+  position:fixed;background:var(--bg-elevated);border:1px solid var(--border-med);
+  border-radius:var(--r-lg);padding:5px;z-index:500;box-shadow:var(--shadow);
+  min-width:165px;animation:cardIn .12s ease;
+}
+.ctx-item{
+  display:flex;align-items:center;gap:9px;padding:7px 11px;
+  border-radius:var(--r-sm);font-size:13px;color:var(--text-primary);
+  cursor:pointer;transition:background var(--t);
+}
+.ctx-item:hover{background:var(--bg-hover)}
+.ctx-item.danger:hover{background:var(--danger-bg);color:var(--danger)}
+.ctx-divider{height:1px;background:var(--border);margin:3px 0}
+.ctx-icon{font-size:13px;color:var(--text-muted);width:15px}
+.ctx-item.danger .ctx-icon{color:inherit}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+#toast{
+  position:fixed;bottom:22px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--bg-elevated);border:1px solid var(--border-med);
+  border-radius:var(--r-lg);padding:9px 18px;font-size:13px;
+  color:var(--text-primary);box-shadow:var(--shadow);z-index:2000;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;
+  display:flex;align-items:center;gap:7px;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.toast-icon{font-size:13px}
+
+/* ══════════════════════════════════════════════════
+   PDF EXPORT MODAL
+══════════════════════════════════════════════════ */
+#pdfModal .modal{width:460px}
+.pdf-option{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:var(--r-md);cursor:pointer;transition:background var(--t);
+  border:1px solid var(--border);margin-bottom:6px;
+}
+.pdf-option:hover{background:var(--bg-hover);border-color:var(--border-med)}
+.pdf-option.selected{background:rgba(224,153,85,.08);border-color:rgba(224,153,85,.35)}
+.pdf-option-icon{font-size:20px;flex-shrink:0}
+.pdf-option-text h4{font-size:13px;font-weight:600}
+.pdf-option-text p{font-size:11px;color:var(--text-muted);margin-top:1px}
+
+/* ══════════════════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════════════════ */
+@keyframes cardIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ══════════════════════════════════════════════════
+   FOCUS MODE
+══════════════════════════════════════════════════ */
+body.focus-mode #sidebar,body.focus-mode #noteList{display:none}
+body.focus-mode #voiceFab{bottom:26px}
+
+/* ══════════════════════════════════════════════════
+   RESPONSIVE / MOBILE
+══════════════════════════════════════════════════ */
+@media(max-width:800px){
+  #sidebar{
+    position:fixed;left:0;top:0;bottom:0;z-index:200;
+    transform:translateX(-100%);transition:transform .25s ease;width:252px;min-width:252px;
+  }
+  #sidebar.mobile-open{transform:translateX(0)}
+  #menuToggle{display:flex}
+  #noteList{display:none}
+  #noteList.mobile-show{display:flex;position:fixed;inset:0;z-index:150;background:var(--bg-base)}
+  #fab{width:48px;height:48px;font-size:20px}
+  #voiceFab{width:40px;height:40px;font-size:17px}
+}
+
+/* ══════════════════════════════════════════════════
+   PDF PRINT STYLES (injected into iframe)
+══════════════════════════════════════════════════ */
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="app-logo">
+        <div class="logo-mark">B</div>
+        <div class="logo-name">Blink<em>.</em></div>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="Search notes…" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-view="all" onclick="setView('all',this)">
+        <span class="nav-icon">◈</span> All Notes
+        <span class="nav-badge" id="badge-all">0</span>
+      </div>
+      <div class="nav-item" data-view="daily" onclick="setView('daily',this)">
+        <span class="nav-icon">◉</span> Daily Notes
+        <span class="nav-badge" id="badge-daily">0</span>
+      </div>
+      <div class="nav-item" data-view="pinned" onclick="setView('pinned',this)">
+        <span class="nav-icon">⊕</span> Pinned
+        <span class="nav-badge" id="badge-pinned">0</span>
+      </div>
+      <div class="nav-item" data-view="archived" onclick="setView('archived',this)">
+        <span class="nav-icon">⊞</span> Archive
+        <span class="nav-badge" id="badge-archived">0</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-section">
+      <div class="section-label">Tags</div>
+      <div id="tagList"></div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="stats-row">
+        <div class="stat-chip"><span class="val" id="stat-notes">0</span><span class="lbl">Notes</span></div>
+        <div class="stat-chip"><span class="val" id="stat-words">0</span><span class="lbl">Words</span></div>
+        <div class="stat-chip"><span class="val" id="stat-tags">0</span><span class="lbl">Tags</span></div>
+      </div>
+      <button class="export-all-btn" onclick="openPdfModal('all')">⬇ Export all notes as PDF</button>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main id="main">
+
+    <!-- NOTE LIST -->
+    <div id="noteList">
+      <!-- Normal header -->
+      <div class="list-header" id="listHeaderNormal">
+        <button id="menuToggle" onclick="toggleSidebar()" aria-label="Toggle sidebar">☰</button>
+        <span class="list-title" id="listTitle">All Notes</span>
+        <span class="list-sort" onclick="toggleSort()" id="sortBtn">↓ Newest</span>
+      </div>
+      <!-- Select mode header -->
+      <div class="select-header" id="selectHeader">
+        <span class="select-count" id="selectCount">0 selected</span>
+        <button class="select-action-btn" onclick="exportSelectedPdf()">⬇ Export PDF</button>
+        <button class="select-cancel-btn" onclick="exitSelectMode()">✕ Cancel</button>
+      </div>
+      <div class="notes-container" id="notesContainer"></div>
+    </div>
+
+    <!-- EDITOR PANE -->
+    <div id="editorPane">
+      <!-- No note selected -->
+      <div id="noNoteState">
+        <div class="no-note-icon">✦</div>
+        <div class="no-note-hint">Select a note or create a new one</div>
+        <div class="no-note-shortcuts">
+          <span class="kbd">N · New</span>
+          <span class="kbd">D · Daily</span>
+          <span class="kbd">V · Voice</span>
+          <span class="kbd">F · Search</span>
+          <span class="kbd">↑↓ · Navigate</span>
+        </div>
+      </div>
+
+      <!-- Editor (shown when a note is open) -->
+      <div id="editorContainer" style="display:none;flex-direction:column;height:100%;overflow:hidden">
+        <div class="editor-toolbar">
+          <button class="tb-btn" onclick="togglePin()" id="pinBtn">📌 Pin</button>
+          <button class="tb-btn" onclick="togglePreview()" id="previewBtn">◫ Preview</button>
+          <button class="tb-btn" onclick="toggleFocus()">⊡ Focus</button>
+          <button class="tb-btn voice-tb-btn" onclick="startVoiceInEditor()" id="voiceEditorBtn" title="Voice to text">🎙 Voice</button>
+          <div class="tb-divider"></div>
+          <button class="tb-btn pdf-btn" onclick="openPdfModal('current')" title="Export as PDF">⬇ PDF</button>
+          <button class="tb-btn" onclick="archiveNote()" id="archiveBtn">⊟ Archive</button>
+          <button class="tb-btn danger" onclick="confirmDelete()">✕ Delete</button>
+          <div class="tb-spacer"></div>
+          <div id="autosaveStatus">
+            <div class="save-dot" id="saveDot"></div>
+            <span id="saveText">Saved</span>
+          </div>
+        </div>
+
+        <div class="md-toolbar" id="mdToolbar">
+          <button class="md-btn" onclick="insertMd('**','**')" title="Bold"><strong>B</strong></button>
+          <button class="md-btn" onclick="insertMd('*','*')" title="Italic" style="font-style:italic">I</button>
+          <button class="md-btn" onclick="insertMd('`','`')" title="Code">⌨</button>
+          <button class="md-btn" onclick="insertMdLine('## ')" title="Heading 2">H2</button>
+          <button class="md-btn" onclick="insertMdLine('### ')" title="Heading 3">H3</button>
+          <button class="md-btn" onclick="insertMdLine('- ')" title="Bullet list">•—</button>
+          <button class="md-btn" onclick="insertMdLine('1. ')" title="Numbered list">1.</button>
+          <button class="md-btn" onclick="insertMdLine('- [ ] ')" title="Task list">☐</button>
+          <button class="md-btn" onclick="insertMdLine('> ')" title="Blockquote">❝</button>
+          <button class="md-btn" onclick="insertMd('~~','~~')" title="Strikethrough" style="text-decoration:line-through">S</button>
+          <button class="md-btn" onclick="insertMd('[','](url)')" title="Link">🔗</button>
+          <button class="md-btn" onclick="insertMdLine('---')" title="Divider">—</button>
+          <button class="md-btn" onclick="insertCodeBlock()" title="Code block">{ }</button>
+        </div>
+
+        <input type="text" id="titleInput" placeholder="Note title…" autocomplete="off" spellcheck="true">
+
+        <div class="tags-row" id="tagsRow">
+          <div id="currentTags"></div>
+          <input type="text" id="tagInput" placeholder="+ add tag" autocomplete="off">
+        </div>
+
+        <div id="contentArea">
+          <textarea id="contentInput" placeholder="Start writing… (Markdown supported)&#10;&#10;Try: **bold**, *italic*, ## heading, - list, - [ ] task"></textarea>
+          <div id="previewArea"><div class="md-preview" id="previewContent"></div></div>
+        </div>
+        <div class="word-count" id="wordCount"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ FABs ══ -->
+<div id="fabWrap">
+  <button id="voiceFab" onclick="openVoiceModal()" title="New voice note (V)" aria-label="New voice note">🎙</button>
+  <button id="fab" onclick="createNote()" title="New note (N)" aria-label="New note">+</button>
+</div>
+
+<!-- ══ CONTEXT MENU ══ -->
+<div id="ctxMenu" class="ctx-menu" style="display:none" role="menu"></div>
+
+<!-- ══ DELETE MODAL ══ -->
+<div class="modal-overlay" id="deleteModal" onclick="closeModalIfBg(event,'deleteModal')">
+  <div class="modal">
+    <h3>Delete note?</h3>
+    <p class="modal-sub">This will permanently remove the note. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="deleteNote()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VOICE MODAL ══ -->
+<div class="modal-overlay" id="voiceModal" onclick="closeModalIfBg(event,'voiceModal')">
+  <div class="modal">
+    <h3>🎙 Voice Note</h3>
+    <p class="modal-sub">Press the mic to start speaking. Your words appear in real time.</p>
+    <button id="voiceMicBtn" onclick="toggleRecording()" aria-label="Toggle recording">🎙</button>
+    <div id="voiceStatus">Tap the mic to begin</div>
+    <div id="voiceLiveText" aria-live="polite"><span style="color:var(--text-muted);font-style:italic">Transcription will appear here…</span></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cancelVoice()">Cancel</button>
+      <button class="btn btn-primary" onclick="insertVoiceText()" id="insertVoiceBtn" disabled>Insert into note</button>
+      <button class="btn btn-primary" onclick="createVoiceNote()" id="createVoiceNoteBtn">Create new note</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PDF MODAL ══ -->
+<div class="modal-overlay" id="pdfModal" onclick="closeModalIfBg(event,'pdfModal')">
+  <div class="modal">
+    <h3>⬇ Export as PDF</h3>
+    <p class="modal-sub">Choose what to export. Opens a print-ready window you can save as PDF.</p>
+    <div id="pdfOptions"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('pdfModal')">Cancel</button>
+      <button class="btn btn-pdf" onclick="runPdfExport()" id="pdfExportBtn">Export PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div id="toast" role="status" aria-live="polite">
+  <span class="toast-icon" id="toastIcon">✓</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════ */
+const STORAGE_KEY = 'blink_notes_v3';
+const PREFS_KEY   = 'blink_prefs_v2';
+
+let notes        = [];
+let currentId    = null;
+let searchQuery  = '';
+let currentView  = 'all';
+let sortDesc     = true;
+let filterTag    = null;
+let previewMode  = false;
+let saveTimer    = null;
+let selectMode   = false;
+let selectedIds  = new Set();
+let pdfTarget    = 'current'; // 'current' | 'selected' | 'all'
+
+/* ══════════════════════════════════════════════════
+   PERSISTENCE
+══════════════════════════════════════════════════ */
+function loadNotes() {
+  try { const r = localStorage.getItem(STORAGE_KEY); notes = r ? JSON.parse(r) : []; if (!Array.isArray(notes)) notes = []; }
+  catch { notes = []; }
+}
+function saveNotes() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); } catch(e) { showToast('Storage full — older notes may not save', '⚠'); }
+}
+function loadPrefs() {
+  try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); sortDesc = p.sortDesc !== false; } catch {}
+}
+function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sortDesc })); } catch {}
+}
+
+/* ══════════════════════════════════════════════════
+   NOTE OPERATIONS
+══════════════════════════════════════════════════ */
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function todayTitle() { return new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' }); }
+
+function createNote(opts = {}) {
+  const now = new Date().toISOString();
+  const note = {
+    id: genId(), title: opts.title || '', content: opts.content || '',
+    tags: opts.tags || [], pinned: false, archived: false,
+    isDaily: opts.isDaily || false, dailyDate: opts.dailyDate || null,
+    createdAt: now, updatedAt: now,
+  };
+  notes.unshift(note);
+  saveNotes(); renderAll(); selectNote(note.id);
+  if (!opts.skipFocus) setTimeout(() => { (note.title ? document.getElementById('contentInput') : document.getElementById('titleInput')).focus(); }, 60);
+  if (!opts.silent) showToast('Note created', '✦');
+  return note;
+}
+
+function openDailyNote() {
+  const key = todayKey();
+  const existing = notes.find(n => n.dailyDate === key && !n.archived);
+  if (existing) { selectNote(existing.id); showToast('Today\'s note', '◉'); }
+  else {
+    createNote({ title: todayTitle(), content: `# ${todayTitle()}\n\n## Goals for today\n\n- [ ] \n\n## Notes\n\n`, isDaily: true, dailyDate: key, tags: ['daily'], silent: true });
+    showToast('Daily note created', '◉');
+  }
+}
+
+function updateCurrentNote() {
+  if (!currentId) return;
+  const note = notes.find(n => n.id === currentId);
+  if (!note) return;
+  note.title     = document.getElementById('titleInput').value;
+  note.content   = document.getElementById('contentInput').value;
+  note.updatedAt = new Date().toISOString();
+  saveNotes(); renderNoteList(); updateWordCount();
+  if (previewMode) renderPreview();
+}
+
+function scheduleAutosave() {
+  const dot = document.getElementById('saveDot'), text = document.getElementById('saveText');
+  dot.className = 'save-dot saving'; text.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    updateCurrentNote();
+    dot.className = 'save-dot'; text.textContent = 'Saved';
+  }, 1200);
+}
+
+function selectNote(id) {
+  if (selectMode) { toggleSelectNote(id); return; }
+  currentId = id;
+  const note = notes.find(n => n.id === id);
+  if (!note) { showNoNote(); return; }
+  showEditor(note);
+  document.querySelectorAll('.note-card').forEach(c => c.classList.toggle('selected', c.dataset.id === id));
+}
+
+function showNoNote() {
+  document.getElementById('noNoteState').style.display = 'flex';
+  document.getElementById('editorContainer').style.display = 'none';
+  currentId = null;
+}
+
+function showEditor(note) {
+  document.getElementById('noNoteState').style.display = 'none';
+  document.getElementById('editorContainer').style.display = 'flex';
+  document.getElementById('titleInput').value   = note.title;
+  document.getElementById('contentInput').value = note.content;
+  renderCurrentTags(note.tags);
+  updatePinBtn(note.pinned);
+  updateArchiveBtn(note.archived);
+  updateWordCount();
+  if (previewMode) renderPreview();
+  const dot = document.getElementById('saveDot'), text = document.getElementById('saveText');
+  dot.className = 'save-dot'; text.textContent = 'Saved';
+}
+
+function togglePin() {
+  const note = notes.find(n => n.id === currentId); if (!note) return;
+  note.pinned = !note.pinned; note.updatedAt = new Date().toISOString();
+  saveNotes(); updatePinBtn(note.pinned); renderNoteList();
+  showToast(note.pinned ? 'Pinned' : 'Unpinned', '📌');
+}
+function updatePinBtn(p) { const b = document.getElementById('pinBtn'); b.classList.toggle('active', p); b.textContent = p ? '📌 Pinned' : '📌 Pin'; }
+
+function archiveNote() {
+  const note = notes.find(n => n.id === currentId); if (!note) return;
+  note.archived = !note.archived; note.updatedAt = new Date().toISOString();
+  saveNotes(); renderAll();
+  if (note.archived) {
+    showToast('Archived', '⊞');
+    const v = filteredNotes(); if (v.length) selectNote(v[0].id); else showNoNote();
+  } else { showToast('Restored', '◈'); updateArchiveBtn(false); }
+}
+function updateArchiveBtn(a) { document.getElementById('archiveBtn').textContent = a ? '⊟ Unarchive' : '⊟ Archive'; }
+
+function confirmDelete() { openModal('deleteModal'); }
+
+function deleteNote() {
+  closeModal('deleteModal'); if (!currentId) return;
+  const idx = notes.findIndex(n => n.id === currentId); if (idx < 0) return;
+  notes.splice(idx, 1); saveNotes(); showNoNote(); renderAll();
+  showToast('Note deleted', '✕');
+}
+
+/* ══════════════════════════════════════════════════
+   TAGS
+══════════════════════════════════════════════════ */
+const TAG_COLORS = ['#7c6af7','#4caf7d','#f7c948','#e09955','#e05588','#4cafcf','#e06644','#a06af7'];
+function tagColor(t) { let h=0; for(let c of t) h=(h*31+c.charCodeAt(0))&0xffffffff; return TAG_COLORS[Math.abs(h)%TAG_COLORS.length]; }
+
+function renderCurrentTags(tags) {
+  document.getElementById('currentTags').innerHTML = (tags||[]).map(t =>
+    `<span class="tag-pill-edit" style="border-color:${tagColor(t)}55">${t}<span class="tag-remove" onclick="removeTag('${escAttr(t)}')" title="Remove tag">×</span></span>`
+  ).join('');
+}
+function removeTag(tag) {
+  const note = notes.find(n => n.id === currentId); if (!note) return;
+  note.tags = note.tags.filter(t => t !== tag); note.updatedAt = new Date().toISOString();
+  saveNotes(); renderCurrentTags(note.tags); renderSidebar();
+}
+function addTag(tag) {
+  tag = tag.trim().toLowerCase().replace(/[^a-z0-9\-_]/g,''); if (!tag) return;
+  const note = notes.find(n => n.id === currentId); if (!note || note.tags.includes(tag)) return;
+  note.tags.push(tag); note.updatedAt = new Date().toISOString();
+  saveNotes(); renderCurrentTags(note.tags); renderSidebar();
+}
+
+/* ══════════════════════════════════════════════════
+   SELECT MODE (for multi-export)
+══════════════════════════════════════════════════ */
+function enterSelectMode() {
+  selectMode = true; selectedIds.clear();
+  document.getElementById('listHeaderNormal').style.display = 'none';
+  document.getElementById('selectHeader').classList.add('visible');
+  renderNoteList(); updateSelectCount();
+}
+function exitSelectMode() {
+  selectMode = false; selectedIds.clear();
+  document.getElementById('listHeaderNormal').style.display = '';
+  document.getElementById('selectHeader').classList.remove('visible');
+  renderNoteList();
+}
+function toggleSelectNote(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+  document.querySelectorAll('.note-card').forEach(c => c.classList.toggle('checked', selectedIds.has(c.dataset.id)));
+  updateSelectCount();
+}
+function updateSelectCount() {
+  document.getElementById('selectCount').textContent = `${selectedIds.size} selected`;
+  document.getElementById('selectHeader').querySelector('.select-action-btn').disabled = selectedIds.size === 0;
+}
+function exportSelectedPdf() {
+  if (!selectedIds.size) return;
+  exitSelectMode();
+  const toExport = notes.filter(n => selectedIds.has(n.id));
+  doPdfExport(toExport, 'Selected Notes');
+}
+
+/* ══════════════════════════════════════════════════
+   FILTERING
+══════════════════════════════════════════════════ */
+function filteredNotes() {
+  let list = [...notes];
+  if (currentView === 'pinned')   list = list.filter(n => n.pinned && !n.archived);
+  else if (currentView === 'daily')    list = list.filter(n => n.isDaily && !n.archived);
+  else if (currentView === 'archived') list = list.filter(n => n.archived);
+  else                                  list = list.filter(n => !n.archived);
+  if (filterTag) list = list.filter(n => n.tags.includes(filterTag));
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) || n.tags.some(t => t.includes(q)));
+  }
+  list.sort((a,b) => {
+    if (a.pinned && !b.pinned) return -1; if (!a.pinned && b.pinned) return 1;
+    return sortDesc ? new Date(b.updatedAt)-new Date(a.updatedAt) : new Date(a.updatedAt)-new Date(b.updatedAt);
+  });
+  return list;
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════════ */
+function renderAll() { renderNoteList(); renderSidebar(); updateStats(); }
+
+function renderNoteList() {
+  const list = filteredNotes();
+  const container = document.getElementById('notesContainer');
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">◈</div><p>${
+      searchQuery ? 'No notes match your search.' :
+      currentView==='archived' ? 'No archived notes.' :
+      currentView==='pinned' ? 'Pin notes to see them here.' :
+      'No notes yet — press N to create one.'
+    }</p></div>`; return;
+  }
+  container.innerHTML = list.map((note, i) => {
+    const preview = stripMd(note.content).slice(0,120);
+    const time    = fmtTime(note.updatedAt);
+    const tags    = note.tags.slice(0,3).map(t=>`<span class="tag-pill" style="color:${tagColor(t)}">${escHtml(t)}</span>`).join('');
+    const cls     = ['note-card', note.id===currentId?'selected':'', note.pinned?'pinned':'', note.isDaily?'daily-note':'', selectMode?'select-mode':'', selectedIds.has(note.id)?'checked':''].filter(Boolean).join(' ');
+    return `<div class="${cls}" data-id="${note.id}" onclick="selectNote('${note.id}')" oncontextmenu="showCtxMenu(event,'${note.id}')" style="animation-delay:${i*.02}s">
+      <div class="select-check">✓</div>
+      <div class="note-card-header">
+        <span class="note-card-title">${escHtml(note.title||'Untitled')}</span>
+        <span class="note-meta-icons">${note.pinned?'<span title="Pinned">📌</span>':''}${note.isDaily?'<span title="Daily">◉</span>':''}</span>
+      </div>
+      ${preview?`<div class="note-card-preview">${escHtml(preview)}</div>`:''}
+      <div class="note-card-footer"><span class="note-time">${time}</span>${tags}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSidebar() {
+  const tagCounts = {};
+  notes.filter(n=>!n.archived).forEach(n=>(n.tags||[]).forEach(t=>{tagCounts[t]=(tagCounts[t]||0)+1;}));
+  const sorted = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('tagList').innerHTML = sorted.length
+    ? sorted.map(([tag,count])=>`<div class="tag-item ${filterTag===tag?'active':''}" onclick="filterByTag('${escAttr(tag)}')"><span class="tag-dot" style="background:${tagColor(tag)}"></span>${escHtml(tag)}<span class="tag-count">${count}</span></div>`).join('')
+    : `<div style="padding:3px 9px;font-size:12px;color:var(--text-muted)">No tags yet</div>`;
+  document.getElementById('badge-all').textContent      = notes.filter(n=>!n.archived).length;
+  document.getElementById('badge-pinned').textContent   = notes.filter(n=>n.pinned&&!n.archived).length;
+  document.getElementById('badge-daily').textContent    = notes.filter(n=>n.isDaily&&!n.archived).length;
+  document.getElementById('badge-archived').textContent = notes.filter(n=>n.archived).length;
+}
+
+function updateStats() {
+  const active = notes.filter(n=>!n.archived);
+  const tw = active.reduce((s,n)=>s+wc(n.content),0);
+  const tags = new Set(active.flatMap(n=>n.tags));
+  document.getElementById('stat-notes').textContent = active.length;
+  document.getElementById('stat-words').textContent = tw>999?Math.round(tw/100)/10+'k':tw;
+  document.getElementById('stat-tags').textContent  = tags.size;
+}
+
+function updateWordCount() {
+  const c = document.getElementById('contentInput').value;
+  document.getElementById('wordCount').textContent = `${wc(c)} words · ${c.length} chars`;
+}
+
+/* ══════════════════════════════════════════════════
+   PREVIEW
+══════════════════════════════════════════════════ */
+function togglePreview() {
+  previewMode = !previewMode;
+  const btn = document.getElementById('previewBtn'), ta = document.getElementById('contentInput'),
+        pre = document.getElementById('previewArea'), mdt = document.getElementById('mdToolbar');
+  btn.classList.toggle('active', previewMode);
+  btn.textContent = previewMode ? '◫ Edit' : '◫ Preview';
+  ta.style.display = previewMode ? 'none' : '';
+  pre.classList.toggle('visible', previewMode);
+  mdt.style.display = previewMode ? 'none' : '';
+  if (previewMode) renderPreview(); else ta.focus();
+}
+
+function renderPreview() {
+  const md = document.getElementById('contentInput').value;
+  document.getElementById('previewContent').innerHTML = typeof marked !== 'undefined'
+    ? marked.parse(md || '*Nothing to preview yet.*')
+    : `<pre>${escHtml(md)}</pre>`;
+}
+
+/* ══════════════════════════════════════════════════
+   MARKDOWN TOOLBAR HELPERS
+══════════════════════════════════════════════════ */
+function insertMd(before, after) {
+  const ta = document.getElementById('contentInput'), s=ta.selectionStart, e=ta.selectionEnd, sel=ta.value.slice(s,e);
+  ta.setRangeText(before+sel+after, s, e, 'end');
+  if (!sel) { ta.selectionStart=ta.selectionEnd=s+before.length; }
+  ta.focus(); scheduleAutosave();
+}
+function insertMdLine(prefix) {
+  const ta = document.getElementById('contentInput'), s=ta.selectionStart;
+  ta.setRangeText('\n'+prefix, s, s, 'end');
+  ta.selectionStart=ta.selectionEnd=s+1+prefix.length;
+  ta.focus(); scheduleAutosave();
+}
+function insertCodeBlock() {
+  const ta = document.getElementById('contentInput'), s=ta.selectionStart, e=ta.selectionEnd, sel=ta.value.slice(s,e);
+  ta.setRangeText('\n```\n'+(sel||'code here')+'\n```', s, e, 'end');
+  ta.focus(); scheduleAutosave();
+}
+
+/* ══════════════════════════════════════════════════
+   VOICE TO TEXT
+══════════════════════════════════════════════════ */
+let recognition = null;
+let voiceTarget = 'new'; // 'new' | 'editor'
+let voiceFinal  = '';
+let voiceInterim = '';
+let isRecording = false;
+
+function initSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.continuous    = true;
+  r.interimResults = true;
+  r.lang = navigator.language || 'en-US';
+
+  r.onresult = e => {
+    voiceFinal = ''; voiceInterim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) voiceFinal += e.results[i][0].transcript;
+      else voiceInterim += e.results[i][0].transcript;
+    }
+    // Accumulate final results across multiple events
+    const existing = document.getElementById('voiceLiveText').dataset.accumulated || '';
+    if (voiceFinal) {
+      const combined = existing + voiceFinal;
+      document.getElementById('voiceLiveText').dataset.accumulated = combined;
+      document.getElementById('voiceLiveText').innerHTML =
+        escHtml(combined) + (voiceInterim ? `<span class="voice-interim"> ${escHtml(voiceInterim)}</span>` : '');
+    } else {
+      document.getElementById('voiceLiveText').innerHTML =
+        escHtml(existing) + (voiceInterim ? `<span class="voice-interim">${escHtml(voiceInterim)}</span>` : '');
+    }
+    document.getElementById('insertVoiceBtn').disabled = !(document.getElementById('voiceLiveText').dataset.accumulated);
+    document.getElementById('createVoiceNoteBtn').disabled = !(document.getElementById('voiceLiveText').dataset.accumulated);
+  };
+
+  r.onerror = e => {
+    let msg = 'Error: ';
+    if (e.error === 'not-allowed') msg += 'Microphone access denied. Please allow mic in browser settings.';
+    else if (e.error === 'no-speech') msg += 'No speech detected. Try again.';
+    else msg += e.error;
+    document.getElementById('voiceStatus').textContent = msg;
+    setRecordingState(false);
+  };
+
+  r.onend = () => {
+    // Auto-restart if still supposed to be recording
+    if (isRecording) {
+      try { r.start(); } catch {}
+    } else {
+      setRecordingState(false);
+    }
+  };
+  return r;
+}
+
+function openVoiceModal() {
+  voiceTarget = 'new';
+  resetVoiceModal();
+  openModal('voiceModal');
+  document.getElementById('insertVoiceBtn').style.display = 'none';
+}
+
+function startVoiceInEditor() {
+  if (!currentId) { showToast('Open a note first', '⚠'); return; }
+  voiceTarget = 'editor';
+  resetVoiceModal();
+  openModal('voiceModal');
+  document.getElementById('insertVoiceBtn').style.display = '';
+  document.getElementById('insertVoiceBtn').textContent = 'Insert into note';
+  // Auto-start
+  setTimeout(() => toggleRecording(), 300);
+}
+
+function resetVoiceModal() {
+  voiceFinal = ''; voiceInterim = '';
+  document.getElementById('voiceLiveText').innerHTML = '<span style="color:var(--text-muted);font-style:italic">Transcription will appear here…</span>';
+  document.getElementById('voiceLiveText').dataset.accumulated = '';
+  document.getElementById('voiceStatus').textContent = 'Tap the mic to begin';
+  document.getElementById('insertVoiceBtn').disabled = true;
+  document.getElementById('createVoiceNoteBtn').disabled = true;
+  document.getElementById('createVoiceNoteBtn').style.display = '';
+  setRecordingState(false);
+}
+
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  if (!recognition) recognition = initSpeechRecognition();
+  if (!recognition) {
+    document.getElementById('voiceStatus').textContent = '⚠ Voice input is not supported in this browser. Try Chrome.';
+    showToast('Use Chrome for voice input', '⚠');
+    return;
+  }
+  voiceFinal = ''; voiceInterim = '';
+  document.getElementById('voiceLiveText').dataset.accumulated = '';
+  document.getElementById('voiceLiveText').innerHTML = '<span class="voice-interim">Listening…</span>';
+  try {
+    recognition.start();
+    isRecording = true;
+    setRecordingState(true);
+    document.getElementById('voiceStatus').textContent = '● Recording — speak now';
+  } catch(e) {
+    // Already started — restart
+    recognition.stop();
+    setTimeout(startRecording, 300);
+  }
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) try { recognition.stop(); } catch {}
+  setRecordingState(false);
+  document.getElementById('voiceStatus').textContent = 'Recording stopped — review your text below';
+}
+
+function setRecordingState(rec) {
+  isRecording = rec;
+  document.getElementById('voiceMicBtn').classList.toggle('recording', rec);
+  document.getElementById('voiceFab').classList.toggle('recording', rec);
+  document.getElementById('voiceMicBtn').textContent = rec ? '■' : '🎙';
+  if (!rec) {
+    const acc = document.getElementById('voiceLiveText').dataset.accumulated || '';
+    if (acc) {
+      document.getElementById('insertVoiceBtn').disabled = false;
+      document.getElementById('createVoiceNoteBtn').disabled = false;
+    }
+  }
+}
+
+function getVoiceText() {
+  return (document.getElementById('voiceLiveText').dataset.accumulated || '').trim();
+}
+
+function insertVoiceText() {
+  const text = getVoiceText(); if (!text) return;
+  stopRecording();
+  const ta = document.getElementById('contentInput');
+  const pos = ta.selectionStart;
+  const before = ta.value.slice(0, pos);
+  const after  = ta.value.slice(pos);
+  const insert = (before && !before.endsWith('\n')) ? '\n\n' + text : text;
+  ta.value = before + insert + after;
+  ta.selectionStart = ta.selectionEnd = pos + insert.length;
+  closeModal('voiceModal');
+  scheduleAutosave();
+  showToast('Voice text inserted', '🎙');
+}
+
+function createVoiceNote() {
+  const text = getVoiceText(); if (!text) return;
+  stopRecording();
+  const lines = text.split(/[.!?]/);
+  const autoTitle = lines[0] ? lines[0].slice(0,50).trim() : 'Voice Note';
+  createNote({ title: autoTitle, content: text, tags: ['voice'], silent: true });
+  closeModal('voiceModal');
+  showToast('Voice note created', '🎙');
+}
+
+function cancelVoice() {
+  stopRecording(); closeModal('voiceModal');
+}
+
+/* ══════════════════════════════════════════════════
+   PDF EXPORT
+══════════════════════════════════════════════════ */
+function openPdfModal(target) {
+  pdfTarget = target;
+  const currentNote = notes.find(n => n.id === currentId);
+  const activeNotes = notes.filter(n => !n.archived);
+
+  let optionsHTML = '';
+
+  if (target === 'current' || target === 'all') {
+    // Single note option
+    if (currentNote) {
+      optionsHTML += `<div class="pdf-option selected" id="pdfOpt-single" onclick="selectPdfOpt('single', this)">
+        <span class="pdf-option-icon">📄</span>
+        <div class="pdf-option-text">
+          <h4>Current note</h4>
+          <p>${escHtml((currentNote.title || 'Untitled').slice(0,60))}</p>
+        </div>
+      </div>`;
+    }
+    // Selected notes option (enter select mode)
+    optionsHTML += `<div class="pdf-option" id="pdfOpt-select" onclick="selectPdfOpt('select', this)">
+      <span class="pdf-option-icon">☑</span>
+      <div class="pdf-option-text">
+        <h4>Choose notes</h4>
+        <p>Select specific notes to export together</p>
+      </div>
+    </div>`;
+    // All notes option
+    optionsHTML += `<div class="pdf-option ${!currentNote?'selected':''}" id="pdfOpt-all" onclick="selectPdfOpt('all', this)">
+      <span class="pdf-option-icon">📚</span>
+      <div class="pdf-option-text">
+        <h4>All notes (${activeNotes.length})</h4>
+        <p>Export your entire notebook as one PDF</p>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('pdfOptions').innerHTML = optionsHTML;
+  document.getElementById('pdfExportBtn').dataset.selected = currentNote ? 'single' : 'all';
+  openModal('pdfModal');
+}
+
+let pdfSelected = 'single';
+function selectPdfOpt(val, el) {
+  pdfSelected = val;
+  document.querySelectorAll('.pdf-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('pdfExportBtn').dataset.selected = val;
+}
+
+function runPdfExport() {
+  closeModal('pdfModal');
+  const sel = document.getElementById('pdfExportBtn').dataset.selected || pdfSelected;
+  if (sel === 'select') {
+    showToast('Select notes, then click Export PDF', '☑');
+    setTimeout(enterSelectMode, 200);
+    return;
+  }
+  if (sel === 'all') {
+    doPdfExport(notes.filter(n=>!n.archived), 'All Notes — Blink');
+  } else {
+    const note = notes.find(n=>n.id===currentId);
+    if (note) doPdfExport([note], note.title || 'Untitled');
+  }
+}
+
+function doPdfExport(notesList, title) {
+  if (!notesList.length) { showToast('No notes to export', '⚠'); return; }
+  showToast('Generating PDF…', '⬇');
+
+  // Build beautiful HTML for printing
+  const mdParser = typeof marked !== 'undefined' ? marked.parse.bind(marked) : t => `<pre>${escHtml(t)}</pre>`;
+
+  const notesHtml = notesList.map((note, i) => {
+    const dateStr = new Date(note.updatedAt).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    const timeStr = new Date(note.updatedAt).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+    const tagsHtml = note.tags.length
+      ? note.tags.map(t=>`<span style="display:inline-block;padding:2px 10px;border-radius:20px;background:#f0eeff;color:#5b4ec4;font-size:11px;margin:0 3px 3px 0;font-weight:500">${escHtml(t)}</span>`).join('')
+      : '';
+    const content = mdParser(note.content || '');
+    return `
+      ${i > 0 ? '<div style="page-break-before:always"></div>' : ''}
+      <article style="margin-bottom:48px">
+        <header style="border-bottom:2px solid #e8e4ff;padding-bottom:14px;margin-bottom:22px">
+          <h1 style="font-size:26px;font-weight:800;color:#1a1a2e;letter-spacing:-.5px;margin:0 0 6px;line-height:1.2">${escHtml(note.title || 'Untitled')}</h1>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${note.isDaily ? '<span style="display:inline-block;padding:2px 10px;border-radius:20px;background:#e8f7ef;color:#2d7d5a;font-size:11px;font-weight:600">◉ Daily Note</span>' : ''}
+            ${note.pinned ? '<span style="display:inline-block;padding:2px 10px;border-radius:20px;background:#fef9e7;color:#7d6200;font-size:11px;font-weight:600">📌 Pinned</span>' : ''}
+            <span style="font-size:12px;color:#888">${dateStr} at ${timeStr}</span>
+          </div>
+          ${tagsHtml ? `<div style="margin-top:8px">${tagsHtml}</div>` : ''}
+        </header>
+        <div class="note-content">${content}</div>
+      </article>`;
+  }).join('');
+
+  const printHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${escHtml(title)}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:#fff;color:#1a1a2e;
+    font-size:14px;line-height:1.7;
+    padding:0;
+  }
+  @page{margin:22mm 20mm 22mm 20mm;size:A4}
+  .cover{
+    min-height:100vh;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;text-align:center;
+    padding:60px 40px;page-break-after:always;
+    background:linear-gradient(160deg,#f7f5ff 0%,#fff 60%);
+  }
+  .cover-mark{
+    width:60px;height:60px;background:#7c6af7;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:28px;font-weight:900;color:#fff;margin:0 auto 20px;
+    letter-spacing:-2px;
+  }
+  .cover-title{font-size:32px;font-weight:800;color:#1a1a2e;letter-spacing:-.8px;margin-bottom:8px}
+  .cover-sub{font-size:15px;color:#888;margin-bottom:4px}
+  .cover-date{font-size:13px;color:#aaa}
+  .cover-count{
+    margin-top:24px;padding:8px 20px;border-radius:20px;
+    background:#f0eeff;color:#5b4ec4;font-size:13px;font-weight:600;display:inline-block;
+  }
+  .toc{padding:40px;page-break-after:always}
+  .toc h2{font-size:20px;font-weight:700;margin-bottom:20px;color:#1a1a2e;border-bottom:2px solid #e8e4ff;padding-bottom:10px}
+  .toc-item{display:flex;align-items:baseline;gap:6px;padding:5px 0;border-bottom:1px dotted #e0e0e0;font-size:13px}
+  .toc-num{color:#7c6af7;font-weight:700;min-width:24px}
+  .toc-title{flex:1;color:#333}
+  .toc-date{font-size:11px;color:#aaa;white-space:nowrap}
+  main{padding:40px}
+  article{margin-bottom:48px}
+  .note-content h1{font-size:22px;font-weight:700;color:#1a1a2e;margin:20px 0 12px;letter-spacing:-.3px}
+  .note-content h2{font-size:18px;font-weight:700;color:#2a2a45;margin:18px 0 10px;padding-bottom:5px;border-bottom:1px solid #eee}
+  .note-content h3{font-size:15px;font-weight:600;color:#2a2a45;margin:14px 0 8px}
+  .note-content p{margin:0 0 12px;color:#2a2a40;line-height:1.75}
+  .note-content ul,.note-content ol{padding-left:22px;margin:0 0 12px}
+  .note-content li{margin:4px 0;line-height:1.65}
+  .note-content code{background:#f3f0ff;padding:2px 6px;border-radius:4px;font-size:12px;font-family:monospace;color:#5b4ec4}
+  .note-content pre{background:#f8f7ff;border:1px solid #e8e4ff;border-radius:8px;padding:14px;margin:0 0 12px;overflow:auto}
+  .note-content pre code{background:none;padding:0}
+  .note-content blockquote{border-left:3px solid #7c6af7;margin:0 0 12px;padding:8px 16px;background:#f7f5ff;color:#555;border-radius:0 6px 6px 0}
+  .note-content strong{font-weight:700;color:#1a1a2e}
+  .note-content em{color:#555}
+  .note-content a{color:#7c6af7}
+  .note-content hr{border:none;border-top:1px solid #eee;margin:18px 0}
+  .note-content table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:13px}
+  .note-content th{background:#f3f0ff;padding:8px 12px;font-weight:600;border:1px solid #e0e0e0;text-align:left}
+  .note-content td{padding:8px 12px;border:1px solid #eee}
+  .note-content input[type="checkbox"]{margin-right:5px;accent-color:#7c6af7}
+  footer{
+    text-align:center;padding:20px;font-size:11px;color:#bbb;
+    border-top:1px solid #eee;margin-top:40px;
+  }
+  @media print{
+    body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .cover{min-height:auto;padding:60px 40px}
+  }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="cover-mark">B</div>
+    <div class="cover-title">${escHtml(title)}</div>
+    <div class="cover-sub">Exported from Blink</div>
+    <div class="cover-date">${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+    ${notesList.length > 1 ? `<div class="cover-count">${notesList.length} note${notesList.length>1?'s':''}</div>` : ''}
+  </div>
+  ${notesList.length > 1 ? `
+  <div class="toc">
+    <h2>Contents</h2>
+    ${notesList.map((n,i)=>`<div class="toc-item"><span class="toc-num">${i+1}</span><span class="toc-title">${escHtml(n.title||'Untitled')}</span><span class="toc-date">${new Date(n.updatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></div>`).join('')}
+  </div>` : ''}
+  <main>${notesHtml}</main>
+  <footer>Blink Notes · ${new Date().toLocaleDateString()} · ${notesList.length} note${notesList.length!==1?'s':''}</footer>
+  <script>window.onload=()=>window.print()<\/script>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=900,height=700,scrollbars=yes');
+  if (!win) { showToast('Allow popups to export PDF', '⚠'); return; }
+  win.document.write(printHtml);
+  win.document.close();
+  showToast('PDF ready — use Save as PDF in print dialog', '⬇');
+}
+
+/* ══════════════════════════════════════════════════
+   VIEWS & FILTERS
+══════════════════════════════════════════════════ */
+function setView(view, el) {
+  currentView = view; filterTag = null;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.tag-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('listTitle').textContent =
+    {all:'All Notes',daily:'Daily Notes',pinned:'Pinned',archived:'Archive'}[view] || 'Notes';
+  renderNoteList();
+}
+
+function filterByTag(tag) {
+  filterTag = filterTag===tag ? null : tag;
+  if (filterTag) {
+    currentView = 'all';
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelector('.nav-item[data-view="all"]').classList.add('active');
+    document.getElementById('listTitle').textContent = '#' + tag;
+  }
+  document.querySelectorAll('.tag-item').forEach(t=>t.classList.toggle('active',t.textContent.trim().startsWith(tag)&&filterTag===tag));
+  renderNoteList();
+}
+
+function toggleSort() {
+  sortDesc = !sortDesc; savePrefs();
+  document.getElementById('sortBtn').textContent = sortDesc ? '↓ Newest' : '↑ Oldest';
+  renderNoteList();
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('mobile-open'); }
+function toggleFocus() { document.body.classList.toggle('focus-mode'); }
+
+/* ══════════════════════════════════════════════════
+   CONTEXT MENU
+══════════════════════════════════════════════════ */
+function showCtxMenu(e, noteId) {
+  e.preventDefault(); e.stopPropagation();
+  const note = notes.find(n=>n.id===noteId); if (!note) return;
+  const menu = document.getElementById('ctxMenu');
+  menu.innerHTML = `
+    <div class="ctx-item" onclick="selectNote('${noteId}');closeCtx()"><span class="ctx-icon">◈</span> Open</div>
+    <div class="ctx-item" onclick="quickPin('${noteId}')"><span class="ctx-icon">📌</span>${note.pinned?'Unpin':'Pin'}</div>
+    <div class="ctx-item" onclick="openPdfSingle('${noteId}')"><span class="ctx-icon" style="color:var(--pdf-color)">⬇</span>Export PDF</div>
+    <div class="ctx-divider"></div>
+    <div class="ctx-item" onclick="quickArchive('${noteId}')"><span class="ctx-icon">⊟</span>${note.archived?'Unarchive':'Archive'}</div>
+    <div class="ctx-item danger" onclick="quickDelete('${noteId}')"><span class="ctx-icon">✕</span>Delete</div>`;
+  const x=Math.min(e.clientX, window.innerWidth-175), y=Math.min(e.clientY, window.innerHeight-180);
+  menu.style.cssText = `display:block;left:${x}px;top:${y}px`;
+}
+function closeCtx() { document.getElementById('ctxMenu').style.display='none'; }
+
+function quickPin(id) {
+  closeCtx();
+  const note = notes.find(n=>n.id===id); if (!note) return;
+  note.pinned=!note.pinned; note.updatedAt=new Date().toISOString();
+  saveNotes(); renderAll();
+  if (id===currentId) updatePinBtn(note.pinned);
+  showToast(note.pinned?'Pinned':'Unpinned','📌');
+}
+function quickArchive(id) {
+  closeCtx();
+  const note = notes.find(n=>n.id===id); if (!note) return;
+  note.archived=!note.archived; note.updatedAt=new Date().toISOString();
+  saveNotes(); renderAll();
+  if (id===currentId) { const v=filteredNotes(); if(v.length)selectNote(v[0].id); else showNoNote(); }
+  showToast(note.archived?'Archived':'Restored','⊞');
+}
+function quickDelete(id) {
+  closeCtx();
+  const idx=notes.findIndex(n=>n.id===id); if(idx<0) return;
+  notes.splice(idx,1); saveNotes();
+  if (id===currentId) showNoNote();
+  renderAll(); showToast('Deleted','✕');
+}
+function openPdfSingle(id) {
+  closeCtx();
+  const note = notes.find(n=>n.id===id); if (!note) return;
+  doPdfExport([note], note.title||'Untitled');
+}
+
+/* ══════════════════════════════════════════════════
+   MODAL HELPERS
+══════════════════════════════════════════════════ */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalIfBg(e, id) { if (e.target===document.getElementById(id)) closeModal(id); }
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════ */
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;'); }
+function stripMd(s) {
+  return s.replace(/#{1,6}\s/g,'').replace(/\*{1,2}(.*?)\*{1,2}/g,'$1')
+    .replace(/`(.*?)`/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')
+    .replace(/^[-*]\s/gm,'').replace(/^\d+\.\s/gm,'').replace(/^>\s/gm,'')
+    .replace(/~~(.*?)~~/g,'$1').replace(/\n+/g,' ').trim();
+}
+function wc(s) { return s.trim()?s.trim().split(/\s+/).length:0; }
+function fmtTime(iso) {
+  const d=new Date(iso), now=new Date(), diff=(now-d)/1000;
+  if (diff<60) return 'just now';
+  if (diff<3600) return Math.floor(diff/60)+'m ago';
+  if (diff<86400) return Math.floor(diff/3600)+'h ago';
+  if (diff<604800) return Math.floor(diff/86400)+'d ago';
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, icon='✓') {
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => document.getElementById('toast').classList.remove('show'), 2400);
+}
+
+/* ══════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const isInput = ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+  if (e.key==='Escape') {
+    closeModal('deleteModal'); closeModal('voiceModal'); closeModal('pdfModal'); closeCtx();
+    if (document.body.classList.contains('focus-mode')) toggleFocus();
+    if (previewMode) togglePreview();
+    if (selectMode) exitSelectMode();
+    if (isRecording) stopRecording();
+    return;
+  }
+  if (!isInput) {
+    if (e.key==='n'||e.key==='N'){e.preventDefault();createNote();}
+    if (e.key==='d'||e.key==='D'){e.preventDefault();openDailyNote();}
+    if (e.key==='v'||e.key==='V'){e.preventDefault();openVoiceModal();}
+    if (e.key==='f'||e.key==='F'){e.preventDefault();document.getElementById('searchInput').focus();}
+    if (e.key==='ArrowDown'){e.preventDefault();const l=filteredNotes(),i=l.findIndex(n=>n.id===currentId);if(i<l.length-1)selectNote(l[i+1].id);}
+    if (e.key==='ArrowUp'){e.preventDefault();const l=filteredNotes(),i=l.findIndex(n=>n.id===currentId);if(i>0)selectNote(l[i-1].id);}
+  }
+  if (e.ctrlKey||e.metaKey) {
+    if (e.key==='n'){e.preventDefault();createNote();}
+    if (e.key==='d'){e.preventDefault();openDailyNote();}
+    if (e.key==='p'){e.preventDefault();if(currentId)togglePreview();}
+    if (e.key==='f'){e.preventDefault();document.getElementById('searchInput').focus();}
+    if (e.key==='.'){e.preventDefault();toggleFocus();}
+    if (e.key==='e'){e.preventDefault();if(currentId)openPdfModal('current');}
+  }
+});
+
+/* ══════════════════════════════════════════════════
+   EVENT LISTENERS
+══════════════════════════════════════════════════ */
+document.getElementById('searchInput').addEventListener('input', e => { searchQuery=e.target.value; renderNoteList(); });
+document.getElementById('titleInput').addEventListener('input', scheduleAutosave);
+document.getElementById('contentInput').addEventListener('input', () => { scheduleAutosave(); updateWordCount(); });
+document.getElementById('tagInput').addEventListener('keydown', e => {
+  if (e.key==='Enter'||e.key===','||e.key===' '){e.preventDefault();addTag(e.target.value);e.target.value='';}
+});
+document.getElementById('tagInput').addEventListener('blur', e => { if(e.target.value.trim()){addTag(e.target.value);e.target.value='';} });
+document.addEventListener('click', e => { if(!e.target.closest('#ctxMenu')) closeCtx(); });
+
+/* ══════════════════════════════════════════════════
+   SEED DATA
+══════════════════════════════════════════════════ */
+function maybeSeedData() {
+  if (notes.length) return;
+  const now = new Date();
+  notes = [
+    {
+      id:genId(), title:todayTitle(),
+      content:`# ${todayTitle()}\n\n## Goals for today\n\n- [ ] Morning review\n- [ ] Deep work session\n- [ ] Lunch break\n\n## Notes\n\nWrite anything here…\n\n---\n*This is your daily note. Press D anytime to open today's.*`,
+      tags:['daily'],pinned:false,archived:false,isDaily:true,dailyDate:todayKey(),
+      createdAt:now.toISOString(),updatedAt:now.toISOString(),
+    },
+    {
+      id:genId(), title:'Welcome to Blink ✦',
+      content:`# Welcome to Blink ✦\n\nThe fastest way to capture your thoughts. **100% offline** — your notes never leave your device.\n\n## Keyboard Shortcuts\n\n| Key | Action |\n|-----|--------|\n| **N** | New note |\n| **D** | Daily note |\n| **V** | Voice note 🎙 |\n| **F** | Search |\n| **↑ / ↓** | Navigate notes |\n| **Ctrl+P** | Toggle preview |\n| **Ctrl+E** | Export PDF |\n| **Ctrl+.** | Focus mode |\n| **Esc** | Close / Exit |\n\n## Features\n\n- **🎙 Voice to text** — speak your thoughts, they appear as text\n- **⬇ PDF export** — export one note, selected, or all notes\n- **Markdown** — full formatting support with live preview\n- **Auto-save** — every change is saved automatically\n- **Tags** — type a tag and press Enter in the tag box\n- **Pin** — keep important notes at the top\n- **Daily notes** — built-in journal for each day\n- **Archive** — hide notes without deleting them\n- **Right-click** any note for quick actions\n\n> Tip: The microphone FAB (bottom-right) lets you create voice notes instantly!\n\nHappy writing ✦`,
+      tags:['welcome','help'],pinned:true,archived:false,isDaily:false,dailyDate:null,
+      createdAt:new Date(now-1000).toISOString(),updatedAt:new Date(now-1000).toISOString(),
+    },
+    {
+      id:genId(), title:'Voice note demo',
+      content:`# Voice Note Demo 🎙\n\nThis note was (simulated as) created by voice input.\n\nTo try voice-to-text:\n\n1. Press **V** or tap the microphone button (bottom-right)\n2. Speak clearly — your words appear in real time\n3. Choose to **insert into current note** or **create a new note**\n\n> Works best in Chrome and Edge. Requires microphone permission.\n\nVoice notes are automatically tagged with \`voice\` for easy filtering.`,
+      tags:['voice','demo'],pinned:false,archived:false,isDaily:false,dailyDate:null,
+      createdAt:new Date(now-5000).toISOString(),updatedAt:new Date(now-5000).toISOString(),
+    },
+  ];
+  saveNotes();
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+function init() {
+  loadNotes(); loadPrefs(); maybeSeedData(); renderAll();
+  document.getElementById('sortBtn').textContent = sortDesc ? '↓ Newest' : '↑ Oldest';
+  // Pre-init speech recognition silently
+  setTimeout(() => { recognition = initSpeechRecognition(); }, 500);
+  // Open welcome note
+  const w = notes.find(n=>n.tags.includes('welcome'));
+  if (w) setTimeout(() => selectNote(w.id), 80);
+}
+
+init();
+</script>
+</body>
+</html>
